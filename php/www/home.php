@@ -52,6 +52,7 @@
                 <button type="button" class="btn btn-primary" onClick="goto('form_produit.php')">Ajouter un produit</button>
                 <button type="button" class="btn btn-danger" onClick="goto('deco.php')">Se déconnecter</button>
         </div>
+        <p class="text-muted small">Version <?php echo htmlspecialchars(getenv('APP_VERSION') ?: 'dev') ?> - servie par <?php echo gethostname() ?></p>
 
     </div>
 </body>
