@@ -1,0 +1,130 @@
+
+===== Cluster et contexte kubectl =====
+kind-gestion-produits
+NAME                             STATUS   ROLES           AGE   VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                             CONTAINER-RUNTIME
+gestion-produits-control-plane   Ready    control-plane   16m   v1.37.0   192.168.80.2   <none>        Debian GNU/Linux 13 (trixie)   6.6.87.2-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
+
+===== Ressources déployées =====
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                       SELECTOR
+deployment.apps/gestion-produits   3/3     3            3           13m   php          ghcr.io/roshenr/gestion-produits-php:1.0.2   app=gestion-produits
+deployment.apps/mysql              1/1     1            1           13m   mysql        ghcr.io/roshenr/gestion-produits-db:1.0.2    app=mysql
+
+NAME                                   READY   STATUS    RESTARTS   AGE     IP            NODE                             NOMINATED NODE   READINESS GATES
+pod/gestion-produits-cbd894d46-hgt9b   1/1     Running   0          33s     10.244.0.20   gestion-produits-control-plane   <none>           <none>
+pod/gestion-produits-cbd894d46-kz2p9   1/1     Running   0          2m46s   10.244.0.16   gestion-produits-control-plane   <none>           <none>
+pod/gestion-produits-cbd894d46-t7zmw   1/1     Running   0          2m46s   10.244.0.17   gestion-produits-control-plane   <none>           <none>
+pod/mysql-5b4bbfc7ff-txwv8             1/1     Running   0          29s     10.244.0.21   gestion-produits-control-plane   <none>           <none>
+
+NAME                       TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE   SELECTOR
+service/db                 ClusterIP   10.96.92.173   <none>        3306/TCP       13m   app=mysql
+service/gestion-produits   NodePort    10.96.10.160   <none>        80:30080/TCP   13m   app=gestion-produits
+service/kubernetes         ClusterIP   10.96.0.1      <none>        443/TCP        16m   <none>
+
+NAME                               STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/mysql-data   Bound    pvc-bfbb1d5a-0e67-40c3-b87b-9ee87c3138ca   1Gi        RWO            standard       <unset>                 13m   Filesystem
+persistentvolumeclaim/sessions     Bound    pvc-9d769ad6-8a27-4eab-a1d2-aee5e9326116   100Mi      RWO            standard       <unset>                 13m   Filesystem
+persistentvolumeclaim/uploads      Bound    pvc-667b41cd-267a-49d3-a5d0-c300dd6d5887   1Gi        RWO            standard       <unset>                 13m   Filesystem
+
+===== Version servie =====
+{"application":"gestion-produits","version":"1.0.2","hostname":"gestion-produits-cbd894d46-kz2p9"}
+
+===== Historique des déploiements (CI/CD) =====
+deployment.apps/gestion-produits 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         CI run 2 - ec12ffa6461b88f22b9d75603c71370bda7b552a
+
+
+===== Scaling : 1 réplica =====
+deployment.apps/gestion-produits scaled
+deployment "gestion-produits" successfully rolled out
+NAME                               READY   STATUS        RESTARTS   AGE
+gestion-produits-cbd894d46-hgt9b   1/1     Terminating   0          36s
+gestion-produits-cbd894d46-kz2p9   1/1     Running       0          2m49s
+gestion-produits-cbd894d46-t7zmw   1/1     Terminating   0          2m49s
+  10 requêtes -> gestion-produits-cbd894d46-kz2p9
+
+===== Scaling : 3 réplicas =====
+deployment.apps/gestion-produits scaled
+Waiting for deployment "gestion-produits" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "gestion-produits" rollout to finish: 2 of 3 updated replicas are available...
+deployment "gestion-produits" successfully rolled out
+NAME                               READY   STATUS    RESTARTS   AGE
+gestion-produits-cbd894d46-kz2p9   1/1     Running   0          3m16s
+gestion-produits-cbd894d46-tr9k9   1/1     Running   0          7s
+gestion-produits-cbd894d46-vj4jl   1/1     Running   0          7s
+
+===== Load balancing sur 3 réplicas (30 requêtes) =====
+   6 requêtes -> gestion-produits-cbd894d46-kz2p9
+  15 requêtes -> gestion-produits-cbd894d46-tr9k9
+   9 requêtes -> gestion-produits-cbd894d46-vj4jl
+
+===== Scaling : 5 réplicas =====
+deployment.apps/gestion-produits scaled
+Waiting for deployment "gestion-produits" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "gestion-produits" rollout to finish: 4 of 5 updated replicas are available...
+deployment "gestion-produits" successfully rolled out
+NAME                               READY   STATUS    RESTARTS   AGE
+gestion-produits-cbd894d46-g2kl2   1/1     Running   0          3s
+gestion-produits-cbd894d46-kz2p9   1/1     Running   0          4m20s
+gestion-produits-cbd894d46-ptp7s   1/1     Running   0          3s
+gestion-produits-cbd894d46-tr9k9   1/1     Running   0          71s
+gestion-produits-cbd894d46-vj4jl   1/1     Running   0          71s
+   3 requêtes -> gestion-produits-cbd894d46-g2kl2
+  15 requêtes -> gestion-produits-cbd894d46-kz2p9
+   5 requêtes -> gestion-produits-cbd894d46-ptp7s
+   4 requêtes -> gestion-produits-cbd894d46-tr9k9
+   3 requêtes -> gestion-produits-cbd894d46-vj4jl
+
+===== Retour à 3 réplicas =====
+deployment.apps/gestion-produits scaled
+deployment "gestion-produits" successfully rolled out
+NAME                               READY   STATUS        RESTARTS   AGE
+gestion-produits-cbd894d46-g2kl2   1/1     Terminating   0          64s
+gestion-produits-cbd894d46-kz2p9   1/1     Running       0          5m21s
+gestion-produits-cbd894d46-ptp7s   1/1     Terminating   0          64s
+gestion-produits-cbd894d46-tr9k9   1/1     Running       0          2m12s
+gestion-produits-cbd894d46-vj4jl   1/1     Running       0          2m12s
+
+===== Session partagée : connexion puis navigation sur plusieurs pods =====
+requête 1 : page des produits affichée (5 liens produit)
+requête 2 : page des produits affichée (5 liens produit)
+requête 3 : page des produits affichée (5 liens produit)
+requête 4 : page des produits affichée (5 liens produit)
+requête 5 : page des produits affichée (5 liens produit)
+requête 6 : page des produits affichée (5 liens produit)
+
+===== Résilience : suppression d'un pod PHP =====
+pod "gestion-produits-cbd894d46-kz2p9" deleted
+NAME                               READY   STATUS        RESTARTS   AGE
+gestion-produits-cbd894d46-jvbxk   1/1     Running       0          2s
+gestion-produits-cbd894d46-kz2p9   1/1     Terminating   0          5m26s
+gestion-produits-cbd894d46-tr9k9   1/1     Running       0          2m17s
+gestion-produits-cbd894d46-vj4jl   1/1     Running       0          2m17s
+deployment "gestion-produits" successfully rolled out
+NAME                               READY   STATUS        RESTARTS   AGE
+gestion-produits-cbd894d46-jvbxk   1/1     Running       0          2s
+gestion-produits-cbd894d46-kz2p9   1/1     Terminating   0          5m26s
+gestion-produits-cbd894d46-tr9k9   1/1     Running       0          2m17s
+gestion-produits-cbd894d46-vj4jl   1/1     Running       0          2m17s
+
+===== Persistance : ajout d'un produit puis redémarrage du pod MySQL =====
+Produit ajouté via l'application : Produit persistance 14:18:04
+PRO_id	PRO_lib
+13	Produit persistance 14:18:04
+5	Fourche DVO SAPPHIRE 29
+4	Pack GPS GARMIN EDGE 1030 + Ceinture Cardio
+E1211 14:18:05.176564   19304 websocket.go:296] Unknown stream id 1, discarding message
+deployment.apps/mysql restarted
+Waiting for deployment "mysql" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "mysql" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "mysql" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "mysql" rollout to finish: 0 of 1 updated replicas are available...
+deployment "mysql" successfully rolled out
+NAME                     READY   STATUS    RESTARTS   AGE
+mysql-5bd677d9c7-h8dg6   1/1     Running   0          16s
+Après redémarrage, le produit est toujours là :
+PRO_id	PRO_lib
+13	Produit persistance 14:18:04
+5	Fourche DVO SAPPHIRE 29
+4	Pack GPS GARMIN EDGE 1030 + Ceinture Cardio
