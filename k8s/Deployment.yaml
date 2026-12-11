@@ -1,0 +1,171 @@
+# Déploiement de l'application gestion-produits avec stockage persistant.
+# kubectl apply -f k8s/Secret.yaml -f k8s/Deployment.yaml -f k8s/Service.yaml
+#
+# Stockage : 3 PersistentVolumeClaims (classe par défaut du cluster)
+#   - mysql-data : données MySQL
+#   - uploads    : photos des produits, partagées par tous les pods PHP
+#   - sessions   : sessions PHP, partagées pour que la connexion reste valide
+#                  quel que soit le pod qui répond (load balancing)
+# Sur un cluster à un seul nœud (Kind/Minikube), un volume ReadWriteOnce peut
+# être monté par plusieurs pods du même nœud. Sur un cluster multi-nœuds, il
+# faudrait une classe de stockage ReadWriteMany (NFS, EFS, Azure Files...).
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+  labels:
+    app.kubernetes.io/part-of: gestion-produits
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+  labels:
+    app.kubernetes.io/part-of: gestion-produits
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sessions
+  labels:
+    app.kubernetes.io/part-of: gestion-produits
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 100Mi
+---
+# Base de données MySQL : un seul réplica (une base MySQL ne se met pas
+# à l'échelle en ajoutant des pods sur le même volume).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels:
+    app: mysql
+    app.kubernetes.io/part-of: gestion-produits
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # jamais deux MySQL sur le même volume
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: ghcr.io/roshenr/gestion-produits-db:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3306
+          envFrom:
+            - secretRef:
+                name: gestion-produits-db
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits:   { memory: 1Gi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mysql-data
+---
+# Application PHP : 3 réplicas derrière le Service "gestion-produits".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gestion-produits
+  labels:
+    app: gestion-produits
+    app.kubernetes.io/part-of: gestion-produits
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: gestion-produits
+  template:
+    metadata:
+      labels:
+        app: gestion-produits
+    spec:
+      # Copie des photos d'origine dans le volume (sans écraser l'existant)
+      # et droits d'écriture pour Apache (www-data = uid 33).
+      initContainers:
+        - name: init-volumes
+          image: ghcr.io/roshenr/gestion-produits-php:1.0.0
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "cp -an /opt/seed-uploads/. /mnt/uploads/ && chown -R 33:33 /mnt/uploads /mnt/sessions"]
+          volumeMounts:
+            - name: uploads
+              mountPath: /mnt/uploads
+            - name: sessions
+              mountPath: /mnt/sessions
+      containers:
+        - name: php
+          image: ghcr.io/roshenr/gestion-produits-php:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          env:
+            - name: DB_HOST
+              value: db
+            - name: DB_NAME
+              valueFrom: { secretKeyRef: { name: gestion-produits-db, key: MYSQL_DATABASE } }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: gestion-produits-db, key: MYSQL_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: gestion-produits-db, key: MYSQL_PASSWORD } }
+          volumeMounts:
+            - name: uploads
+              mountPath: /var/www/html/uploads
+            - name: sessions
+              mountPath: /var/lib/php/sessions
+          readinessProbe:
+            httpGet: { path: /version.php, port: 80 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /version.php, port: 80 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { memory: 256Mi }
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads
+        - name: sessions
+          persistentVolumeClaim:
+            claimName: sessions
