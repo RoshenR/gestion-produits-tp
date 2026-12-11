@@ -5,6 +5,40 @@ Conteneurisation, orchestration Kubernetes et CI/CD de l'application **gestion-p
 - Dépôt du code : https://github.com/RoshenR/gestion-produits-tp
 - Pipeline : https://github.com/RoshenR/gestion-produits-tp/actions
 
+## Démarrage rapide (pour tester sur un autre poste)
+
+Prérequis : Docker (Docker Desktop sous Windows/macOS), et pour la partie 2 [kind](https://kind.sigs.k8s.io/) et `kubectl`. Les images sont publiques sur ghcr.io : aucun compte n'est nécessaire.
+
+```bash
+git clone https://github.com/RoshenR/gestion-produits-tp.git
+cd gestion-produits-tp
+cp .env.example .env              # facultatif : valeurs par défaut identiques
+```
+
+**Partie 1 – Docker Compose**
+```bash
+docker compose up -d              # télécharge les images publiées (version 1.0.4)
+# http://localhost:8080  — login : admin / mot de passe : password
+# Pour reconstruire les images depuis les sources : docker compose up -d --build
+docker compose down               # arrêt (les volumes, donc les données, sont conservés)
+```
+Si le port 8080 ou 3307 est déjà utilisé : `HTTP_PORT=9090 DB_PORT=3310 docker compose up -d`.
+
+**Partie 2 – Kubernetes (Kind)**
+```bash
+kind create cluster --config k8s/kind-config.yaml
+kubectl apply -f k8s/Secret.yaml -f k8s/Deployment.yaml -f k8s/Service.yaml
+kubectl rollout status deployment/gestion-produits
+kubectl get pods -o wide
+# http://localhost:30080  — login : admin / mot de passe : password
+for i in $(seq 1 15); do curl -s localhost:30080/version.php; echo; done   # load balancing
+kubectl scale deployment/gestion-produits --replicas=5
+kind delete cluster --name gestion-produits    # nettoyage
+```
+Le port 30080 doit être libre (publié par `k8s/kind-config.yaml`). Avec Minikube : `minikube service gestion-produits --url` donne l'adresse.
+
+**Partie 3 – CI/CD** : les exécutions du pipeline (logs complets) sont visibles dans l'onglet *Actions* du dépôt. Le job `deploy` tourne sur un runner auto-hébergé installé sur le poste qui héberge le cluster. Pour le reproduire dans un fork : *Settings → Actions → Runners → New self-hosted runner*, l'enregistrer avec le label `kind` sur une machine qui a Docker, kind et kubectl, et créer le cluster comme ci-dessus.
+
 ## Structure
 
 ```
@@ -66,7 +100,7 @@ Paramétrage par le fichier `.env` (ou des variables d'environnement) :
 
 | Variable | Rôle | Défaut |
 |---|---|---|
-| `APP_VERSION` | version de l'application = tag des images | `1.0.0` |
+| `APP_VERSION` | version de l'application = tag des images | `1.0.4` |
 | `HTTP_PORT` | port externe de l'application | `8080` |
 | `DB_PORT` | port externe de MySQL | `3307` |
 | `REGISTRY` | registre des images | `ghcr.io/roshenr` |

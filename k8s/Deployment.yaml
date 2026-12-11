@@ -69,7 +69,7 @@ spec:
     spec:
       containers:
         - name: mysql
-          image: ghcr.io/roshenr/gestion-produits-db:1.0.0
+          image: ghcr.io/roshenr/gestion-produits-db:1.0.4
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3306
@@ -124,7 +124,7 @@ spec:
       # et droits d'écriture pour Apache (www-data = uid 33).
       initContainers:
         - name: init-volumes
-          image: ghcr.io/roshenr/gestion-produits-php:1.0.0
+          image: ghcr.io/roshenr/gestion-produits-php:1.0.4
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c", "cp -an /opt/seed-uploads/. /mnt/uploads/ && chown -R 33:33 /mnt/uploads /mnt/sessions"]
           volumeMounts:
@@ -134,7 +134,7 @@ spec:
               mountPath: /mnt/sessions
       containers:
         - name: php
-          image: ghcr.io/roshenr/gestion-produits-php:1.0.0
+          image: ghcr.io/roshenr/gestion-produits-php:1.0.4
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80

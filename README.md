@@ -1,3 +1,6 @@
+> **TP Renforcement Développement Web** : conteneurisation Docker, déploiement Kubernetes et CI/CD.
+> Explications, commandes et démarrage rapide : voir **[LIVRABLE.md](LIVRABLE.md)**.
+
 # GESTION PRODUITS
 
 ## Prérequis
