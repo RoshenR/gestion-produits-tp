@@ -75,8 +75,8 @@ Paramétrage par le fichier `.env` (ou des variables d'environnement) :
 Exemple : `HTTP_PORT=9090 APP_VERSION=1.0.2 docker compose up -d`
 
 ### Images publiées (GitHub Container Registry)
-- https://github.com/RoshenR/gestion-produits-tp/pkgs/container/gestion-produits-php → `ghcr.io/roshenr/gestion-produits-php`
-- https://github.com/RoshenR/gestion-produits-tp/pkgs/container/gestion-produits-db → `ghcr.io/roshenr/gestion-produits-db`
+- https://github.com/users/RoshenR/packages/container/package/gestion-produits-php → `docker pull ghcr.io/roshenr/gestion-produits-php:latest`
+- https://github.com/users/RoshenR/packages/container/package/gestion-produits-db → `docker pull ghcr.io/roshenr/gestion-produits-db:latest`
 
 Tags : `1.0.<numéro du run CI>`, `sha-<commit>`, `latest`.
 
