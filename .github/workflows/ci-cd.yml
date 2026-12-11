@@ -61,6 +61,9 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
+          # image mono-plateforme sans attestations (importable par "kind load")
+          provenance: false
+          sbom: false
           build-args: APP_VERSION=${{ env.APP_VERSION }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -100,8 +103,12 @@ jobs:
         # Le cluster Kind ne dispose pas des identifiants GHCR :
         # les images sont chargées directement sur le nœud.
         run: |
-          kind load docker-image "$env:IMAGE_PREFIX-php:$env:APP_VERSION" "$env:IMAGE_PREFIX-db:$env:APP_VERSION" --name $env:KIND_CLUSTER
+          $archive = Join-Path $env:RUNNER_TEMP "images.tar"
+          docker save -o $archive "$env:IMAGE_PREFIX-php:$env:APP_VERSION" "$env:IMAGE_PREFIX-db:$env:APP_VERSION"
           if ($LASTEXITCODE) { exit 1 }
+          kind load image-archive $archive --name $env:KIND_CLUSTER
+          if ($LASTEXITCODE) { exit 1 }
+          Remove-Item $archive
 
       - name: Application des manifestes
         run: |
